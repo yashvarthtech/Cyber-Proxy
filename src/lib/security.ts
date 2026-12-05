@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
 import net from "node:net";
+import { validateEmailSyntax, type EmailValidationResult } from "./email-validation";
 
 /**
  * Redacts sensitive tokens, API keys, and credentials from logs/prompts/errors.
@@ -196,4 +197,58 @@ export function getClientIp(request: Request): string {
   const xff = request.headers.get("x-forwarded-for");
   if (xff) return xff.split(",")[0].trim();
   return request.headers.get("x-real-ip")?.trim() || "127.0.0.1";
+}
+
+/**
+ * Performs strict email syntax validation PLUS live DNS MX record verification
+ * to ensure the email domain actually exists and can receive mail.
+ */
+export async function validateEmailWithMx(
+  rawEmail: string,
+  options: { allowDemo?: boolean } = {}
+): Promise<EmailValidationResult> {
+  const syntax = validateEmailSyntax(rawEmail, options);
+  if (!syntax.ok) return syntax;
+
+  if (options.allowDemo && (syntax.normalized === "alex@cyberproxy.dev" || syntax.normalized === "sarah@acme-ops.io")) {
+    return syntax;
+  }
+
+  try {
+    const mxRecords = await Promise.race([
+      dns.resolveMx(syntax.domain),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(Object.assign(new Error("DNS_TIMEOUT"), { code: "ETIMEOUT" })), 3500)
+      ),
+    ]);
+
+    const validMx = mxRecords.filter(
+      (r) => r.exchange && r.exchange.trim() !== "" && r.exchange !== "."
+    );
+    if (validMx.length === 0) {
+      return {
+        ok: false,
+        reason: `Email domain "${syntax.domain}" has no valid mail servers (MX records). Please use a real email address.`,
+      };
+    }
+    return syntax;
+  } catch (err) {
+    const code = (err as { code?: string })?.code ?? "";
+    if (
+      code === "ENOTFOUND" ||
+      code === "ENODATA" ||
+      code === "NXDOMAIN" ||
+      code === "NOTFOUND"
+    ) {
+      return {
+        ok: false,
+        reason: `Email domain "${syntax.domain}" does not exist or cannot receive email.`,
+      };
+    }
+    // Fail closed on DNS lookup failures when online; allow only if syntax passed and DNS is unreachable
+    return {
+      ok: false,
+      reason: `Could not verify mail domain "${syntax.domain}". Please enter a valid, reachable email domain (e.g. gmail.com, outlook.com, or your company domain).`,
+    };
+  }
 }

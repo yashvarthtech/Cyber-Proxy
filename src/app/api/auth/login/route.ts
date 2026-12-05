@@ -5,6 +5,7 @@ import {
   signSessionToken,
   verifyPassword,
 } from "@/lib/auth";
+import { validateEmailSyntax } from "@/lib/email-validation";
 import { checkRateLimit, getClientIp } from "@/lib/security";
 import { getState, recordAuditEvent } from "@/lib/store";
 
@@ -32,7 +33,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const email = parsed.data.email.trim().toLowerCase();
+  const emailCheck = validateEmailSyntax(parsed.data.email, { allowDemo: true });
+  if (!emailCheck.ok) {
+    return NextResponse.json({ error: emailCheck.reason }, { status: 400 });
+  }
+  const email = emailCheck.normalized;
   const state = getState();
   const user = state.users.find((u) => u.email.toLowerCase() === email);
 

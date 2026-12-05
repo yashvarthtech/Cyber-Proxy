@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
+import { validateEmailSyntax } from "@/lib/email-validation";
 
 export function LoginView() {
   const router = useRouter();
@@ -23,8 +24,19 @@ export function LoginView() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const emailValidation =
+    email.trim().length > 0
+      ? validateEmailSyntax(email, { allowDemo: mode === "login" })
+      : null;
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const check = validateEmailSyntax(email, { allowDemo: mode === "login" });
+    if (!check.ok) {
+      setError(check.reason);
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -147,9 +159,18 @@ export function LoginView() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@company.com"
-                  className="w-full rounded-xl border border-slate-800 bg-slate-950/70 pl-9 pr-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none"
+                  className={`w-full rounded-xl border bg-slate-950/70 pl-9 pr-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:outline-none ${
+                    emailValidation && !emailValidation.ok
+                      ? "border-rose-500/60 focus:border-rose-400"
+                      : emailValidation?.ok
+                        ? "border-emerald-500/50 focus:border-emerald-400"
+                        : "border-slate-800 focus:border-cyan-500"
+                  }`}
                 />
               </div>
+              {emailValidation && !emailValidation.ok && (
+                <p className="text-[11px] text-rose-300 mt-1">{emailValidation.reason}</p>
+              )}
             </div>
 
             <div>

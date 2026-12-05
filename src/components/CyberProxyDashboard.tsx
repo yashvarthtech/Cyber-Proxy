@@ -9,6 +9,7 @@ import {
   Sparkles, Terminal, Trash2, User, Zap,
 } from "lucide-react";
 import type { FaultType, Incident, MonitoredWebsite, ServiceStatus, UserDashboardPayload } from "@/lib/types";
+import { validateEmailSyntax } from "@/lib/email-validation";
 import { TelemetryCharts } from "./TelemetryCharts";
 import { AddTargetModal } from "./AddTargetModal";
 import { IncidentReportModal } from "./IncidentReportModal";
@@ -153,6 +154,13 @@ export function CyberProxyDashboard({ initialData }: { initialData: UserDashboar
 
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
+    if (emailInput.trim()) {
+      const check = validateEmailSyntax(emailInput, { allowDemo: true });
+      if (!check.ok) {
+        setBanner({ type: "warn", text: check.reason });
+        return;
+      }
+    }
     setBusyAction("save");
     try {
       const res = await fetch("/api/state", {

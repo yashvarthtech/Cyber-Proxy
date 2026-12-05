@@ -4,6 +4,7 @@ import { getCurrentSession } from "@/lib/auth";
 import {
   checkRateLimit,
   getClientIp,
+  validateEmailWithMx,
   validateSafeTargetUrl,
 } from "@/lib/security";
 import { probeAndMaybeHealWebsite } from "@/lib/sentinel-runner";
@@ -113,6 +114,15 @@ export async function POST(request: Request) {
     normalizedReportHook = rHookCheck.normalizedUrl;
   }
 
+  let normalizedReportEmail = session.email;
+  if (data.reportEmail.trim()) {
+    const emailCheck = await validateEmailWithMx(data.reportEmail, { allowDemo: true });
+    if (!emailCheck.ok) {
+      return NextResponse.json({ error: emailCheck.reason }, { status: 400 });
+    }
+    normalizedReportEmail = emailCheck.normalized;
+  }
+
   const state = getState();
   const isSandbox = urlCheck.normalizedUrl.startsWith("/api/sandbox/");
   const website: MonitoredWebsite = {
@@ -141,7 +151,7 @@ export async function POST(request: Request) {
     memoryPercent: 35,
     isSandbox,
     sandboxSlug: isSandbox ? urlCheck.normalizedUrl.split("/").pop() : undefined,
-    reportEmail: data.reportEmail.trim() || session.email,
+    reportEmail: normalizedReportEmail,
     reportWebhookUrl: normalizedReportHook,
     dependencies: [
       { id: generateId("dep"), name: "Edge Proxy", type: "gateway", status: "healthy", latencyMs: 12 },

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentSession } from "@/lib/auth";
-import { getClientIp, validateSafeTargetUrl } from "@/lib/security";
+import { getClientIp, validateEmailWithMx, validateSafeTargetUrl } from "@/lib/security";
 import {
   getOwnerSettings,
   getUserScopedDashboard,
@@ -75,7 +75,16 @@ export async function POST(request: Request) {
   }
 
   if (parsed.data.reportEmail !== undefined) {
-    settings.reportEmail = parsed.data.reportEmail.trim();
+    const trimmedEmail = parsed.data.reportEmail.trim();
+    if (trimmedEmail) {
+      const emailCheck = await validateEmailWithMx(trimmedEmail, { allowDemo: true });
+      if (!emailCheck.ok) {
+        return NextResponse.json({ error: emailCheck.reason }, { status: 400 });
+      }
+      settings.reportEmail = emailCheck.normalized;
+    } else {
+      settings.reportEmail = "";
+    }
   }
   if (parsed.data.autoDispatchReports !== undefined) {
     settings.autoDispatchReports = parsed.data.autoDispatchReports;

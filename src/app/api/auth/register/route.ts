@@ -5,7 +5,7 @@ import {
   hashPassword,
   signSessionToken,
 } from "@/lib/auth";
-import { checkRateLimit, getClientIp } from "@/lib/security";
+import { checkRateLimit, getClientIp, validateEmailWithMx } from "@/lib/security";
 import {
   ensureUserWorkspace,
   generateId,
@@ -43,7 +43,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const email = parsed.data.email.trim().toLowerCase();
+  const emailCheck = await validateEmailWithMx(parsed.data.email);
+  if (!emailCheck.ok) {
+    return NextResponse.json({ error: emailCheck.reason }, { status: 400 });
+  }
+  const email = emailCheck.normalized;
   const state = getState();
   if (state.users.some((u) => u.email.toLowerCase() === email)) {
     return NextResponse.json(

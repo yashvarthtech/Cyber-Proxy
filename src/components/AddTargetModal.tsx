@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { KeyRound, Globe, ShieldCheck, X, Sparkles } from "lucide-react";
+import { validateEmailSyntax } from "@/lib/email-validation";
 
 interface AddTargetModalProps {
   open: boolean;
@@ -36,6 +37,13 @@ export function AddTargetModal({ open, onClose, onCreated }: AddTargetModalProps
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (reportEmail.trim()) {
+      const check = validateEmailSyntax(reportEmail, { allowDemo: true });
+      if (!check.ok) {
+        setError(check.reason);
+        return;
+      }
+    }
     setSubmitting(true);
     setError(null);
 
