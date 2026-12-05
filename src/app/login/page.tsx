@@ -18,7 +18,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center bg-[#050811] text-cyan-400 font-mono text-sm">
-          Loading Cyber Proxy Auth...
+          Loading Cyber Proxy...
         </div>
       }
     >
