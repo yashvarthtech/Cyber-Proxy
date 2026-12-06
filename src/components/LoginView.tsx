@@ -217,49 +217,11 @@ export function LoginView() {
             </button>
           </form>
 
-          {/* Demo Tenant Accounts for Multi-User Testing */}
-          <div className="pt-4 border-t border-slate-800/80 space-y-2.5">
-            <p className="text-[11px] text-slate-400 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              Quick Demo Accounts (Strict Tenant Isolation)
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  fillDemoAccount("alex@cyberproxy.dev", "Sentinel#2026!")
-                }
-                className="text-left rounded-xl border border-slate-800 bg-slate-950/60 hover:border-cyan-500/40 px-3 py-2 transition"
-              >
-                <span className="block text-xs font-semibold text-white">
-                  Alex Mercer (Admin)
-                </span>
-                <span className="block text-[10px] font-mono text-slate-400 truncate">
-                  alex@cyberproxy.dev
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  fillDemoAccount("sarah@acme-ops.io", "AcmeGuard#2026!")
-                }
-                className="text-left rounded-xl border border-slate-800 bg-slate-950/60 hover:border-emerald-500/40 px-3 py-2 transition"
-              >
-                <span className="block text-xs font-semibold text-white">
-                  Sarah Chen (Tenant 2)
-                </span>
-                <span className="block text-[10px] font-mono text-slate-400 truncate">
-                  sarah@acme-ops.io
-                </span>
-              </button>
-            </div>
-          </div>
+          
         </div>
 
         {/* Security Assurance Footer */}
-        <p className="text-center text-[11px] text-slate-500 font-mono">
-          Scrypt Salted Hash · HMAC-SHA256 HttpOnly Session · SSRF & CSP Shielded
-        </p>
+        
       </div>
     </div>
   );
